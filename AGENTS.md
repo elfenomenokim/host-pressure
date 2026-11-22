@@ -1,5 +1,21 @@
 # AGENTS.md
 
+## Set up for a user
+
+Goal: `host-pressure check` runs on the user's machine and tells scripts whether it has room (exit 0 ok, 1 busy, 2 overloaded).
+
+1. Check what is present.
+   - `uname -s` prints `Darwin`, `Linux` or a Windows shell name; all three are supported.
+   - `uv --version` prints a version. If not: `curl -LsSf https://astral.sh/uv/install.sh | sh`, then `export PATH="$HOME/.local/bin:$PATH"` (or open a new shell). On Windows use `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+2. Install: `uv tool install host-pressure`. It ends with `Installed 1 executable: host-pressure`; `host-pressure --version` prints `host-pressure 0.1.6` or newer. No Rust or compiler is needed (the wheel carries the binary). `uv tool update-shell` puts `~/.local/bin` on PATH for later shells.
+3. Nothing in this setup needs the person. Thresholds are optional: ask only if they want different limits ("CPU가 몇 %를 넘으면 바쁘다고 볼까요?"), then pass `--cpu-busy` etc. or write `~/.config/host-pressure/config.json`.
+4. Prove it: `host-pressure` prints one line like `CPU 16% MEM 72% SWAP 1.5G pressure normal`, then `host-pressure check; echo $?` prints `ok` and `0` on an idle machine. `busy: ...` with `1` or `overloaded: ...` with `2` is also a working answer: it names the reading that crossed the limit.
+5. If it fails, in this order:
+   - `host-pressure: command not found`: `~/.local/bin` is not on PATH (step 1).
+   - CPU shows `n/a` on the first call: no CPU baseline exists yet; run it again, or pass `--sample 0.5` to measure inside one call.
+   - A permission error on the state directory: pass `--state-dir /tmp/host-pressure` (it holds only CPU baselines).
+   - Checks inside a container report the container's view only; say so rather than trusting the number for the host.
+
 ## Layout
 
 - `src/host_pressure/_core.py`: Python OS readers and CPU baseline storage.
