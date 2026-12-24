@@ -3,9 +3,9 @@
   "sentence": "A command-line resource check that tells you whether your machine has room for another job.",
   "tag": "PYTHON · RUST",
   "terminal": [
-    "$ host-pressure --no-sample",
+    "$ host-pressure",
     "CPU 16% MEM 72% SWAP 1.5G",
-    "pressure normal",
+    "$ host-pressure check",
     "ok"
   ],
   "metric": {
@@ -14,7 +14,7 @@
     "field": "time_wall_clock",
     "scale": 1000,
     "title": "No-sample mean wall time",
-    "basis": "M5 · 15 runs",
+    "basis": "M5 · 30 runs",
     "unit": "ms",
     "precision": 1,
     "items": [

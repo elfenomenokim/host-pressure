@@ -1,0 +1,77 @@
+{
+ "out": "no-sample-{theme}{ko}",
+ "width": 560,
+ "accent": ["#B45309", "#F2B56B"],
+ "stack": [
+  {
+   "text": ["Time for one call", "한 번 부르는 시간"],
+   "strong": true
+  },
+  {
+   "text": ["average of 30 runs with --no-sample", "--no-sample 30회 평균"]
+  },
+  {
+   "text": ["Mac, Apple M5 Pro", "Mac, Apple M5 Pro"]
+  },
+  {
+   "bars": [
+    {
+     "label": "Python",
+     "at": "results.0.summary.time_wall_clock.mean"
+    },
+    {
+     "label": "Rust",
+     "at": "results.1.summary.time_wall_clock.mean",
+     "look": "accent"
+    }
+   ],
+   "source": "../bench/m5-no-sample.json",
+   "scale": 1000,
+   "digits": 1,
+   "unit": "ms",
+   "max": 166.3
+  },
+  {
+   "text": ["Linux, Oracle A1", "Linux, Oracle A1"]
+  },
+  {
+   "bars": [
+    {
+     "label": "Python",
+     "at": "runs.python.mean_ms"
+    },
+    {
+     "label": "Rust",
+     "at": "runs.rust.mean_ms",
+     "look": "accent"
+    }
+   ],
+   "source": "../bench/a1-no-sample.json",
+   "scale": 1,
+   "digits": 1,
+   "unit": "ms",
+   "max": 166.3
+  },
+  {
+   "text": ["Windows 11, Ryzen 7 PRO", "Windows 11, Ryzen 7 PRO"]
+  },
+  {
+   "bars": [
+    {
+     "label": "Python",
+     "at": "runs.0.mean_ms"
+    },
+    {
+     "label": "Rust",
+     "at": "runs.1.mean_ms",
+     "look": "accent"
+    }
+   ],
+   "source": "../bench/windows-no-sample.json",
+   "scale": 1,
+   "digits": 1,
+   "unit": "ms",
+   "max": 166.3
+  }
+ ]
+}

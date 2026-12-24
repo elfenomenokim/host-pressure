@@ -1,0 +1,47 @@
+{
+ "out": "cpu-flow-{theme}{ko}",
+ "width": 560,
+ "accent": ["#B45309", "#F2B56B"],
+ "stack": [
+  {
+   "box": ["How busy is the CPU?", "CPU가 얼마나 바쁜가"],
+   "note": ["that takes two readings of its counters", "카운터를 두 번 읽어야 알 수 있음"],
+   "look": "accent"
+  },
+  {
+   "arrow": ""
+  },
+  {
+   "box": ["Read now, compare with the last call", "지금 읽고 지난 호출과 비교"],
+   "note": ["the last reading is kept in a small file", "지난 값은 작은 파일에 남아 있음"]
+  },
+  {
+   "cols": [
+    [
+     {
+      "arrow": ["it moved", "값이 변함"]
+     },
+     {
+      "box": ["CPU 16%", "CPU 16%"],
+      "note": ["at once", "바로 나옴"],
+      "look": "soft"
+     }
+    ],
+    [
+     {
+      "arrow": ["too soon", "아직 그대로"]
+     },
+     {
+      "box": ["Wait, read again", "기다렸다 다시 읽기"],
+      "note": ["0.3 s, up to 1 s more", "0.3초, 길면 1초 더"]
+     },
+     {
+      "box": ["With --no-sample", "--no-sample이면"],
+      "note": ["n/a instead of waiting", "기다리지 않고 n/a"],
+      "look": "dashed"
+     }
+    ]
+   ]
+  }
+ ]
+}

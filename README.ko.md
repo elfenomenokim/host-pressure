@@ -119,8 +119,8 @@ psutil 행이 Python 판본보다 빠른 것은 하는 일이 적기 때문입�
 ¹ A1의 aarch64 실행은 확인했으나 이번 측정에서 CPU 모델은 확인하지 못했습니다. ² Windows 시간에는 venv 실행기가 포함됩니다. 실행기의 최대 작업 집합에는 Python 자식 프로세스가 빠지므로 메모리 비교값을 싣지 않았습니다.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/no-sample-dark.ko.svg">
-  <img src="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/no-sample-light.ko.svg" alt="--no-sample 호출 시간: 저장된 30회 실행 평균" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/no-sample-dark.ko.png">
+  <img src="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/no-sample-light.ko.png" width="560" alt="--no-sample 한 번의 평균 시간: Mac M5 Pro는 Python 52.5ms, Rust 5.2ms. Linux Oracle A1은 70.0ms와 1.6ms. Windows 11은 166.2ms와 22.4ms">
 </picture>
 
 ```sh
@@ -154,8 +154,8 @@ M5는 Hyperfine 2.0.0, A1은 `perf_counter` 반복 실행, Windows는 PowerShell
 A1에서 판본별 기준값 폴더를 나눠 다시 확인했습니다. Rust를 빠르게 연속 호출하자 30회 중 11회에서 **새 CPU tick이 0개**여서 표본을 채취했습니다. Python은 30회 모두 새 기준값 차이를 읽었습니다. Rust 호출 사이에 **50 ms 간격**을 두자 30회 모두 기준값을 사용했고, 간격을 뺀 호출 시간은 평균 **2.36 ms**였습니다. 두 판본의 소스는 같은 0.3초 대기와 기준값 규칙을 사용합니다. 표본 간격 차이는 발견하지 못했습니다. [진단 원본](docs/bench/a1-default-diagnosis.json).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/cpu-flow-dark.ko.svg">
-  <img src="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/cpu-flow-light.ko.svg" alt="새 CPU tick이 없으면 --no-sample은 n/a를 반환하고 기본 명령은 표본을 채취합니다" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/cpu-flow-dark.ko.png">
+  <img src="https://raw.githubusercontent.com/elfenomenokim/host-pressure/main/docs/diagrams/cpu-flow-light.ko.png" width="560" alt="CPU 사용률은 카운터를 두 번 읽어야 나옵니다. 지난 호출과 비교해 바로 답하고, 카운터가 아직 그대로면 0.3초, 길면 1초 더 기다립니다. --no-sample이면 기다리지 않고 n/a를 냅니다.">
 </picture>
 
 ## 명령
