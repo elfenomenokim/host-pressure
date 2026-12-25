@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses `MAJOR.MINOR.PATCH`.
 
+## [0.1.7] - 2026-12-26
+
+### Changed
+
+- Rewrote both READMEs around one question and a first use in four steps. Options, thresholds, the Python library, measurements and limits moved to `docs/reference.md` and `docs/ko/reference.md`.
+- New package, repository and social preview descriptions.
+
+### Fixed
+
+- A build of the public source no longer asks for a module file that the package does not ship.
+
 ## [0.1.6] - 2026-11-20
 
 ### Fixed

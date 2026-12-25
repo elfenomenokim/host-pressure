@@ -91,7 +91,10 @@ fn iso_now() -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = if m <= 2 { y + 1 } else { y };
     if micros == 0 {
-        format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}+00:00", year, m, d, hh, mm, ss)
+        format!(
+            "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}+00:00",
+            year, m, d, hh, mm, ss
+        )
     } else {
         format!(
             "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:06}+00:00",
@@ -242,7 +245,7 @@ pub fn now_unix_for_win() -> f64 {
     now_unix()
 }
 
-fn cpu_ticks() -> Option<Vec<u64>> {
+pub(crate) fn cpu_ticks() -> Option<Vec<u64>> {
     #[cfg(target_os = "macos")]
     {
         darwin_cpu_ticks()
@@ -288,7 +291,7 @@ fn idle_ticks(delta: &[u64]) -> u64 {
     }
 }
 
-fn busy_percent(delta: &[u64]) -> Option<f64> {
+pub(crate) fn busy_percent(delta: &[u64]) -> Option<f64> {
     let total: u128 = delta.iter().map(|&x| x as u128).sum();
     if total == 0 {
         return None;
@@ -501,7 +504,10 @@ fn darwin_memory() -> (Option<f64>, Option<i64>, Option<i64>) {
         let purgeable = stats.purgeable_count as u64;
         let wire = stats.wire_count as u64;
         let compressor = stats.compressor_page_count as u64;
-        let pages = internal.saturating_sub(purgeable).saturating_add(wire).saturating_add(compressor);
+        let pages = internal
+            .saturating_sub(purgeable)
+            .saturating_add(wire)
+            .saturating_add(compressor);
         let mut used = pages.saturating_mul(page);
         if used > total {
             used = total;
@@ -555,7 +561,9 @@ fn darwin_thermal() -> Option<String> {
     unsafe {
         const RTLD_NOW: i32 = 2;
         let objc_name = std::ffi::CString::new("/usr/lib/libobjc.A.dylib").unwrap();
-        let found_name = std::ffi::CString::new("/System/Library/Frameworks/Foundation.framework/Foundation").unwrap();
+        let found_name =
+            std::ffi::CString::new("/System/Library/Frameworks/Foundation.framework/Foundation")
+                .unwrap();
         let objc = libc::dlopen(objc_name.as_ptr(), RTLD_NOW);
         if objc.is_null() {
             return None;
@@ -582,7 +590,10 @@ fn darwin_thermal() -> Option<String> {
         }
         let sel_pi = selreg(b"processInfo\0".as_ptr() as *const i8);
         let sel_th = selreg(b"thermalState\0".as_ptr() as *const i8);
-        type SendId = unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+        type SendId = unsafe extern "C" fn(
+            *mut std::ffi::c_void,
+            *mut std::ffi::c_void,
+        ) -> *mut std::ffi::c_void;
         type SendLong = unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_void) -> i64;
         let send_id: SendId = std::mem::transmute(p_send);
         let send_long: SendLong = std::mem::transmute(p_send);
@@ -606,8 +617,12 @@ fn darwin_thermal() -> Option<String> {
 fn darwin_battery() -> Option<Battery> {
     unsafe {
         const RTLD_NOW: i32 = 2;
-        let cf_name = std::ffi::CString::new("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation").unwrap();
-        let io_name = std::ffi::CString::new("/System/Library/Frameworks/IOKit.framework/IOKit").unwrap();
+        let cf_name = std::ffi::CString::new(
+            "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        )
+        .unwrap();
+        let io_name =
+            std::ffi::CString::new("/System/Library/Frameworks/IOKit.framework/IOKit").unwrap();
         let cf = libc::dlopen(cf_name.as_ptr(), RTLD_NOW);
         if cf.is_null() {
             return None;
@@ -629,16 +644,32 @@ fn darwin_battery() -> Option<Battery> {
         let p_info = sym(iokit, "IOPSCopyPowerSourcesInfo");
         let p_list = sym(iokit, "IOPSCopyPowerSourcesList");
         let p_desc = sym(iokit, "IOPSGetPowerSourceDescription");
-        if p_count.is_null() || p_at.is_null() || p_dict.is_null() || p_mkstr.is_null() || p_getstr.is_null() || p_getnum.is_null() || p_info.is_null() || p_list.is_null() || p_desc.is_null() {
+        if p_count.is_null()
+            || p_at.is_null()
+            || p_dict.is_null()
+            || p_mkstr.is_null()
+            || p_getstr.is_null()
+            || p_getnum.is_null()
+            || p_info.is_null()
+            || p_list.is_null()
+            || p_desc.is_null()
+        {
             return None;
         }
         type FnInfo = unsafe extern "C" fn() -> *mut std::ffi::c_void;
         type FnList = unsafe extern "C" fn(*mut std::ffi::c_void) -> *mut std::ffi::c_void;
-        type FnDesc = unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+        type FnDesc = unsafe extern "C" fn(
+            *mut std::ffi::c_void,
+            *mut std::ffi::c_void,
+        ) -> *mut std::ffi::c_void;
         type FnCount = unsafe extern "C" fn(*mut std::ffi::c_void) -> i64;
         type FnAt = unsafe extern "C" fn(*mut std::ffi::c_void, i64) -> *mut std::ffi::c_void;
-        type FnDict = unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_void) -> *mut std::ffi::c_void;
-        type FnMk = unsafe extern "C" fn(*mut std::ffi::c_void, *const i8, u32) -> *mut std::ffi::c_void;
+        type FnDict = unsafe extern "C" fn(
+            *mut std::ffi::c_void,
+            *mut std::ffi::c_void,
+        ) -> *mut std::ffi::c_void;
+        type FnMk =
+            unsafe extern "C" fn(*mut std::ffi::c_void, *const i8, u32) -> *mut std::ffi::c_void;
         type FnGetS = unsafe extern "C" fn(*mut std::ffi::c_void, *mut i8, i64, u32) -> bool;
         type FnGetN = unsafe extern "C" fn(*mut std::ffi::c_void, i32, *mut i64) -> bool;
         let f_info: FnInfo = std::mem::transmute(p_info);
@@ -692,7 +723,9 @@ fn darwin_battery() -> Option<Battery> {
         if !(0..=100).contains(&cap) {
             return None;
         }
-        let state_raw = get_val(b"Power Source State\0")?.0.unwrap_or("unknown".to_string());
+        let state_raw = get_val(b"Power Source State\0")?
+            .0
+            .unwrap_or("unknown".to_string());
         let state = match state_raw.as_str() {
             "AC Power" => "charging",
             "Battery Power" => "discharging",
@@ -737,7 +770,13 @@ fn linux_meminfo() -> HashMap<String, i64> {
 #[cfg(target_os = "linux")]
 fn linux_memory_and_swap(
     mem: &HashMap<String, i64>,
-) -> (Option<f64>, Option<i64>, Option<i64>, Option<i64>, Option<i64>) {
+) -> (
+    Option<f64>,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+) {
     let total = mem.get("MemTotal").cloned();
     let avail = mem.get("MemAvailable").cloned();
     let (pct, used) = match (total, avail) {
@@ -1042,9 +1081,7 @@ fn loadaverage() -> Option<Vec<f64>> {
         unsafe {
             let mut loads = [0.0f64; 3];
             let r = libc::getloadavg(loads.as_mut_ptr(), 3);
-            if r == 3
-                && loads.iter().all(|v| v.is_finite())
-            {
+            if r == 3 && loads.iter().all(|v| v.is_finite()) {
                 return Some(loads.to_vec());
             }
             None
@@ -1123,7 +1160,13 @@ fn parse_baseline(text: &str, now: f64) -> Option<(f64, Vec<u64>)> {
                 } else {
                     let mut end = 0usize;
                     for (k, ch) in after.char_indices() {
-                        if ch.is_ascii_digit() || ch == '.' || ch == '-' || ch == '+' || ch == 'e' || ch == 'E' {
+                        if ch.is_ascii_digit()
+                            || ch == '.'
+                            || ch == '-'
+                            || ch == '+'
+                            || ch == 'e'
+                            || ch == 'E'
+                        {
                             end = k + ch.len_utf8();
                         } else {
                             break;
@@ -1259,7 +1302,11 @@ where
         let (cpu, payload) = f(prev.clone(), b, current.clone());
         // write payload atomically
         let sp = &state_path_fixed;
-        let tmp = dir.join(format!(".{}.tmp{}", sp.file_name().unwrap().to_string_lossy(), std::process::id()));
+        let tmp = dir.join(format!(
+            ".{}.tmp{}",
+            sp.file_name().unwrap().to_string_lossy(),
+            std::process::id()
+        ));
         if std::fs::write(&tmp, payload).is_ok() {
             let _ = std::fs::rename(&tmp, &sp);
             let _ = std::fs::remove_file(&tmp);
@@ -1322,7 +1369,11 @@ pub fn get_persisted_cpu_percent(consumer_id: &str, state_dir_arg: Option<&str>)
             let payload = format!(
                 "{{\"boot_time\": {}, \"ticks\": [{}], \"ts\": {}}}",
                 boot,
-                current.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", "),
+                current
+                    .iter()
+                    .map(|x| x.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", "),
                 now_unix()
             );
             (cpu, payload)
@@ -1344,7 +1395,11 @@ pub fn get_persisted_cpu_percent(consumer_id: &str, state_dir_arg: Option<&str>)
                 if let Ok(text) = fs::read_to_string(&state_path) {
                     if let Some((prev_boot, prev_ticks)) = parse_baseline(&text, now) {
                         if (prev_boot - boot).abs() < 2.0 {
-                            let delta: Vec<u64> = current.iter().zip(prev_ticks.iter()).map(|(a, b)| a.saturating_sub(*b)).collect();
+                            let delta: Vec<u64> = current
+                                .iter()
+                                .zip(prev_ticks.iter())
+                                .map(|(a, b)| a.saturating_sub(*b))
+                                .collect();
                             cpu = busy_percent(&delta);
                         }
                     }
@@ -1354,7 +1409,11 @@ pub fn get_persisted_cpu_percent(consumer_id: &str, state_dir_arg: Option<&str>)
         let payload = format!(
             "{{\"boot_time\": {}, \"ticks\": [{}], \"ts\": {}}}",
             boot,
-            current.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", "),
+            current
+                .iter()
+                .map(|x| x.to_string())
+                .collect::<Vec<_>>()
+                .join(", "),
             now
         );
         let tmp = dir.join(format!(".{}.tmp{}", state_name, std::process::id()));

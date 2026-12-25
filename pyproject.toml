@@ -4,8 +4,8 @@ build-backend = "maturin"
 
 [project]
 name = "host-pressure"
-version = "0.1.6"
-description = "A command-line resource check that tells you whether your machine has room for another job."
+version = "0.1.7"
+description = "Check CPU, memory and system pressure before starting a job: a CLI that answers ok, busy or overloaded, with exit codes for scripts (macOS, Linux, Windows)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

@@ -46,11 +46,7 @@ mod imp {
 
     #[link(name = "kernel32")]
     extern "system" {
-        fn GetSystemTimes(
-            idle: *mut u64,
-            kernel: *mut u64,
-            user: *mut u64,
-        ) -> i32;
+        fn GetSystemTimes(idle: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
         fn GlobalMemoryStatusEx(lp: *mut MemoryStatusEx) -> i32;
         fn GetTickCount64() -> u64;
         fn GetDiskFreeSpaceExW(
@@ -74,7 +70,10 @@ mod imp {
     }
 
     fn wide(s: &str) -> Vec<u16> {
-        OsString::from(s).encode_wide().chain(std::iter::once(0)).collect()
+        OsString::from(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
     }
 
     pub fn cpu_ticks() -> Option<Vec<u64>> {
@@ -116,12 +115,8 @@ mod imp {
             let size: u32 = 65536;
             let mut buffer = vec![0u8; size as usize];
             let mut ret: u32 = 0;
-            let status = NtQuerySystemInformation(
-                18,
-                buffer.as_mut_ptr() as *mut _,
-                size,
-                &mut ret,
-            );
+            let status =
+                NtQuerySystemInformation(18, buffer.as_mut_ptr() as *mut _, size, &mut ret);
             if status != 0 {
                 return (None, None);
             }
@@ -134,9 +129,12 @@ mod imp {
             let (mut used, mut total) = (0i64, 0i64);
             let mut offset = 0usize;
             while offset + 16 <= ret as usize {
-                let next = u32::from_le_bytes(buffer[offset..offset + 4].try_into().unwrap()) as usize;
-                let total_pages = u32::from_le_bytes(buffer[offset + 4..offset + 8].try_into().unwrap()) as i64;
-                let in_use = u32::from_le_bytes(buffer[offset + 8..offset + 12].try_into().unwrap()) as i64;
+                let next =
+                    u32::from_le_bytes(buffer[offset..offset + 4].try_into().unwrap()) as usize;
+                let total_pages =
+                    u32::from_le_bytes(buffer[offset + 4..offset + 8].try_into().unwrap()) as i64;
+                let in_use =
+                    u32::from_le_bytes(buffer[offset + 8..offset + 12].try_into().unwrap()) as i64;
                 total += total_pages * (page as i64);
                 used += in_use * (page as i64);
                 if next == 0 {
@@ -209,4 +207,8 @@ mod imp {
 }
 
 #[cfg(target_os = "windows")]
-pub use imp::{battery as windows_battery, boot_time as windows_boot_time, cpu_ticks as windows_cpu_ticks, disks as windows_disks, memory as windows_memory, pagefile as windows_pagefile, uptime_seconds as windows_uptime_seconds};
+pub use imp::{
+    battery as windows_battery, boot_time as windows_boot_time, cpu_ticks as windows_cpu_ticks,
+    disks as windows_disks, memory as windows_memory, pagefile as windows_pagefile,
+    uptime_seconds as windows_uptime_seconds,
+};

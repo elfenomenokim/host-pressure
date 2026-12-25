@@ -1,3 +1,5 @@
+#[cfg(all(cause, any(target_os = "macos", target_os = "linux")))]
+mod cause;
 mod core;
 mod formatting;
 mod verdict;
@@ -99,9 +101,16 @@ fn battery_json(b: &Option<core::Battery>, indent: &str) -> String {
             s.push_str(&format!(
                 "{}  \"state\": {},\n",
                 indent,
-                x.state.as_ref().map(|v| format!("\"{}\"", esc(v))).unwrap_or("null".to_string())
+                x.state
+                    .as_ref()
+                    .map(|v| format!("\"{}\"", esc(v)))
+                    .unwrap_or("null".to_string())
             ));
-            s.push_str(&format!("{}  \"secondsLeft\": {}", indent, opt_i(x.seconds_left)));
+            s.push_str(&format!(
+                "{}  \"secondsLeft\": {}",
+                indent,
+                opt_i(x.seconds_left)
+            ));
             s.push_str(&format!("\n{}}}", indent));
             s
         }
@@ -116,7 +125,14 @@ fn psi_json(psi: &Option<HashMap<String, HashMap<String, f64>>>, indent: &str) -
                 return "{}".to_string();
             }
             let order = ["cpu", "memory", "io"];
-            let inner_order = ["some_avg10", "some_avg60", "some_avg300", "full_avg10", "full_avg60", "full_avg300"];
+            let inner_order = [
+                "some_avg10",
+                "some_avg60",
+                "some_avg300",
+                "full_avg10",
+                "full_avg60",
+                "full_avg300",
+            ];
             let mut s = String::new();
             s.push_str("{\n");
             let mut first_res = true;
@@ -138,7 +154,10 @@ fn psi_json(psi: &Option<HashMap<String, HashMap<String, f64>>>, indent: &str) -
                         }
                     }
                     // any extra keys not in fixed order (shouldn't happen)
-                    let mut extras: Vec<&String> = series.keys().filter(|k| !inner_order.contains(&k.as_str())).collect();
+                    let mut extras: Vec<&String> = series
+                        .keys()
+                        .filter(|k| !inner_order.contains(&k.as_str()))
+                        .collect();
                     extras.sort();
                     for k in extras {
                         if !first_k {
@@ -164,10 +183,26 @@ fn disks_json(disks: &[core::Disk], indent: &str) -> String {
     s.push_str("[\n");
     for (i, d) in disks.iter().enumerate() {
         s.push_str(&format!("{}  {{\n", indent));
-        s.push_str(&format!("{}    \"mount\": \"{}\",\n", indent, esc(&d.mount)));
-        s.push_str(&format!("{}    \"totalBytes\": {},\n", indent, opt_i(d.total_bytes)));
-        s.push_str(&format!("{}    \"usedBytes\": {},\n", indent, opt_i(d.used_bytes)));
-        s.push_str(&format!("{}    \"freeBytes\": {},\n", indent, opt_i(d.free_bytes)));
+        s.push_str(&format!(
+            "{}    \"mount\": \"{}\",\n",
+            indent,
+            esc(&d.mount)
+        ));
+        s.push_str(&format!(
+            "{}    \"totalBytes\": {},\n",
+            indent,
+            opt_i(d.total_bytes)
+        ));
+        s.push_str(&format!(
+            "{}    \"usedBytes\": {},\n",
+            indent,
+            opt_i(d.used_bytes)
+        ));
+        s.push_str(&format!(
+            "{}    \"freeBytes\": {},\n",
+            indent,
+            opt_i(d.free_bytes)
+        ));
         s.push_str(&format!("{}    \"percent\": {}", indent, opt_f(d.percent)));
         s.push_str(&format!("\n{}  }}", indent));
         if i + 1 < disks.len() {
@@ -210,13 +245,28 @@ fn reading_json(r: &core::Reading, v: &verdict::Verdict) -> String {
     s.push_str(&format!("  \"ncpu\": {},\n", opt_i(r.ncpu)));
     s.push_str(&format!("  \"cpuPercent\": {},\n", opt_f(r.cpu_percent)));
     s.push_str(&format!("  \"cpuSource\": {},\n", opt_s(&r.cpu_source)));
-    s.push_str(&format!("  \"memoryPercent\": {},\n", opt_f(r.memory_percent)));
-    s.push_str(&format!("  \"memoryTotalBytes\": {},\n", opt_i(r.memory_total_bytes)));
-    s.push_str(&format!("  \"memoryUsedBytes\": {},\n", opt_i(r.memory_used_bytes)));
+    s.push_str(&format!(
+        "  \"memoryPercent\": {},\n",
+        opt_f(r.memory_percent)
+    ));
+    s.push_str(&format!(
+        "  \"memoryTotalBytes\": {},\n",
+        opt_i(r.memory_total_bytes)
+    ));
+    s.push_str(&format!(
+        "  \"memoryUsedBytes\": {},\n",
+        opt_i(r.memory_used_bytes)
+    ));
     s.push_str(&format!("  \"swapBytes\": {},\n", opt_i(r.swap_bytes)));
-    s.push_str(&format!("  \"swapTotalBytes\": {},\n", opt_i(r.swap_total_bytes)));
+    s.push_str(&format!(
+        "  \"swapTotalBytes\": {},\n",
+        opt_i(r.swap_total_bytes)
+    ));
     s.push_str(&format!("  \"pressure\": \"{}\",\n", esc(&r.pressure)));
-    s.push_str(&format!("  \"pressureSource\": \"{}\",\n", esc(&r.pressure_source)));
+    s.push_str(&format!(
+        "  \"pressureSource\": \"{}\",\n",
+        esc(&r.pressure_source)
+    ));
     // loadavg
     match &r.loadavg {
         None => s.push_str("  \"loadavg\": null,\n"),
@@ -237,12 +287,18 @@ fn reading_json(r: &core::Reading, v: &verdict::Verdict) -> String {
         }
     }
     s.push_str(&format!("  \"uptime\": {},\n", opt_s(&r.uptime)));
-    s.push_str(&format!("  \"uptimeSeconds\": {},\n", opt_f(r.uptime_seconds)));
+    s.push_str(&format!(
+        "  \"uptimeSeconds\": {},\n",
+        opt_f(r.uptime_seconds)
+    ));
     match &r.thermal {
         Some(t) => s.push_str(&format!("  \"thermal\": \"{}\",\n", esc(t))),
         None => s.push_str("  \"thermal\": null,\n"),
     }
-    s.push_str(&format!("  \"battery\": {},\n", battery_json(&r.battery, "  ")));
+    s.push_str(&format!(
+        "  \"battery\": {},\n",
+        battery_json(&r.battery, "  ")
+    ));
     s.push_str(&format!("  \"psi\": {},\n", psi_json(&r.psi, "  ")));
     s.push_str(&format!("  \"disks\": {},\n", disks_json(&r.disks, "  ")));
     // verdict
@@ -341,14 +397,23 @@ fn parse_float_flag(name: &str, val: Option<&str>, prog: &str, usage: &str) -> R
     match s.parse::<f64>() {
         Ok(v) => Ok(v),
         Err(_) => {
-            eprintln!("{}: error: argument {}: invalid float value: '{}'", prog, name, s);
+            eprintln!(
+                "{}: error: argument {}: invalid float value: '{}'",
+                prog, name, s
+            );
             eprint!("{}", usage);
             Err(2)
         }
     }
 }
 
-fn take_value(args: &[String], i: &mut usize, name: &str, prog: &str, usage: &str) -> Result<String, i32> {
+fn take_value(
+    args: &[String],
+    i: &mut usize,
+    name: &str,
+    prog: &str,
+    usage: &str,
+) -> Result<String, i32> {
     *i += 1;
     if *i >= args.len() {
         eprintln!("{}: error: argument {}: expected one argument", prog, name);
@@ -427,71 +492,164 @@ fn parse_common_sampling_thresholds(
             sampling.no_sample = true;
         } else if a == "--cpu-busy" {
             let v = take_value(args, &mut i, "--cpu-busy", prog, usage)?;
-            overrides.insert("cpu_busy".to_string(), Some(parse_float_flag("--cpu-busy", Some(&v), prog, usage)?));
+            overrides.insert(
+                "cpu_busy".to_string(),
+                Some(parse_float_flag("--cpu-busy", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--cpu-busy=") {
             let v = &a["--cpu-busy=".len()..];
-            overrides.insert("cpu_busy".to_string(), Some(parse_float_flag("--cpu-busy", Some(v), prog, usage)?));
+            overrides.insert(
+                "cpu_busy".to_string(),
+                Some(parse_float_flag("--cpu-busy", Some(v), prog, usage)?),
+            );
         } else if a == "--cpu-overloaded" {
             let v = take_value(args, &mut i, "--cpu-overloaded", prog, usage)?;
-            overrides.insert("cpu_overloaded".to_string(), Some(parse_float_flag("--cpu-overloaded", Some(&v), prog, usage)?));
+            overrides.insert(
+                "cpu_overloaded".to_string(),
+                Some(parse_float_flag("--cpu-overloaded", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--cpu-overloaded=") {
             let v = &a["--cpu-overloaded=".len()..];
-            overrides.insert("cpu_overloaded".to_string(), Some(parse_float_flag("--cpu-overloaded", Some(v), prog, usage)?));
+            overrides.insert(
+                "cpu_overloaded".to_string(),
+                Some(parse_float_flag("--cpu-overloaded", Some(v), prog, usage)?),
+            );
         } else if a == "--memory-busy" {
             let v = take_value(args, &mut i, "--memory-busy", prog, usage)?;
-            overrides.insert("memory_busy".to_string(), Some(parse_float_flag("--memory-busy", Some(&v), prog, usage)?));
+            overrides.insert(
+                "memory_busy".to_string(),
+                Some(parse_float_flag("--memory-busy", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--memory-busy=") {
             let v = &a["--memory-busy=".len()..];
-            overrides.insert("memory_busy".to_string(), Some(parse_float_flag("--memory-busy", Some(v), prog, usage)?));
+            overrides.insert(
+                "memory_busy".to_string(),
+                Some(parse_float_flag("--memory-busy", Some(v), prog, usage)?),
+            );
         } else if a == "--memory-overloaded" {
             let v = take_value(args, &mut i, "--memory-overloaded", prog, usage)?;
-            overrides.insert("memory_overloaded".to_string(), Some(parse_float_flag("--memory-overloaded", Some(&v), prog, usage)?));
+            overrides.insert(
+                "memory_overloaded".to_string(),
+                Some(parse_float_flag(
+                    "--memory-overloaded",
+                    Some(&v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else if a.starts_with("--memory-overloaded=") {
             let v = &a["--memory-overloaded=".len()..];
-            overrides.insert("memory_overloaded".to_string(), Some(parse_float_flag("--memory-overloaded", Some(v), prog, usage)?));
+            overrides.insert(
+                "memory_overloaded".to_string(),
+                Some(parse_float_flag(
+                    "--memory-overloaded",
+                    Some(v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else if a == "--load-busy" {
             let v = take_value(args, &mut i, "--load-busy", prog, usage)?;
-            overrides.insert("load_busy".to_string(), Some(parse_float_flag("--load-busy", Some(&v), prog, usage)?));
+            overrides.insert(
+                "load_busy".to_string(),
+                Some(parse_float_flag("--load-busy", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--load-busy=") {
             let v = &a["--load-busy=".len()..];
-            overrides.insert("load_busy".to_string(), Some(parse_float_flag("--load-busy", Some(v), prog, usage)?));
+            overrides.insert(
+                "load_busy".to_string(),
+                Some(parse_float_flag("--load-busy", Some(v), prog, usage)?),
+            );
         } else if a == "--load-overloaded" {
             let v = take_value(args, &mut i, "--load-overloaded", prog, usage)?;
-            overrides.insert("load_overloaded".to_string(), Some(parse_float_flag("--load-overloaded", Some(&v), prog, usage)?));
+            overrides.insert(
+                "load_overloaded".to_string(),
+                Some(parse_float_flag(
+                    "--load-overloaded",
+                    Some(&v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else if a.starts_with("--load-overloaded=") {
             let v = &a["--load-overloaded=".len()..];
-            overrides.insert("load_overloaded".to_string(), Some(parse_float_flag("--load-overloaded", Some(v), prog, usage)?));
+            overrides.insert(
+                "load_overloaded".to_string(),
+                Some(parse_float_flag("--load-overloaded", Some(v), prog, usage)?),
+            );
         } else if a == "--disk-busy" {
             let v = take_value(args, &mut i, "--disk-busy", prog, usage)?;
-            overrides.insert("disk_busy".to_string(), Some(parse_float_flag("--disk-busy", Some(&v), prog, usage)?));
+            overrides.insert(
+                "disk_busy".to_string(),
+                Some(parse_float_flag("--disk-busy", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--disk-busy=") {
             let v = &a["--disk-busy=".len()..];
-            overrides.insert("disk_busy".to_string(), Some(parse_float_flag("--disk-busy", Some(v), prog, usage)?));
+            overrides.insert(
+                "disk_busy".to_string(),
+                Some(parse_float_flag("--disk-busy", Some(v), prog, usage)?),
+            );
         } else if a == "--disk-overloaded" {
             let v = take_value(args, &mut i, "--disk-overloaded", prog, usage)?;
-            overrides.insert("disk_overloaded".to_string(), Some(parse_float_flag("--disk-overloaded", Some(&v), prog, usage)?));
+            overrides.insert(
+                "disk_overloaded".to_string(),
+                Some(parse_float_flag(
+                    "--disk-overloaded",
+                    Some(&v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else if a.starts_with("--disk-overloaded=") {
             let v = &a["--disk-overloaded=".len()..];
-            overrides.insert("disk_overloaded".to_string(), Some(parse_float_flag("--disk-overloaded", Some(v), prog, usage)?));
+            overrides.insert(
+                "disk_overloaded".to_string(),
+                Some(parse_float_flag("--disk-overloaded", Some(v), prog, usage)?),
+            );
         } else if a == "--swap-busy-gb" {
             let v = take_value(args, &mut i, "--swap-busy-gb", prog, usage)?;
-            overrides.insert("swap_busy_gb".to_string(), Some(parse_float_flag("--swap-busy-gb", Some(&v), prog, usage)?));
+            overrides.insert(
+                "swap_busy_gb".to_string(),
+                Some(parse_float_flag("--swap-busy-gb", Some(&v), prog, usage)?),
+            );
         } else if a.starts_with("--swap-busy-gb=") {
             let v = &a["--swap-busy-gb=".len()..];
-            overrides.insert("swap_busy_gb".to_string(), Some(parse_float_flag("--swap-busy-gb", Some(v), prog, usage)?));
+            overrides.insert(
+                "swap_busy_gb".to_string(),
+                Some(parse_float_flag("--swap-busy-gb", Some(v), prog, usage)?),
+            );
         } else if a == "--swap-overloaded-gb" {
             let v = take_value(args, &mut i, "--swap-overloaded-gb", prog, usage)?;
-            overrides.insert("swap_overloaded_gb".to_string(), Some(parse_float_flag("--swap-overloaded-gb", Some(&v), prog, usage)?));
+            overrides.insert(
+                "swap_overloaded_gb".to_string(),
+                Some(parse_float_flag(
+                    "--swap-overloaded-gb",
+                    Some(&v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else if a.starts_with("--swap-overloaded-gb=") {
             let v = &a["--swap-overloaded-gb=".len()..];
-            overrides.insert("swap_overloaded_gb".to_string(), Some(parse_float_flag("--swap-overloaded-gb", Some(v), prog, usage)?));
+            overrides.insert(
+                "swap_overloaded_gb".to_string(),
+                Some(parse_float_flag(
+                    "--swap-overloaded-gb",
+                    Some(v),
+                    prog,
+                    usage,
+                )?),
+            );
         } else {
             break;
         }
         i += 1;
     }
     if sampling.sample.is_some() && sampling.no_sample {
-        eprintln!("{}: error: argument --no-sample: not allowed with argument --sample", prog);
+        eprintln!(
+            "{}: error: argument --no-sample: not allowed with argument --sample",
+            prog
+        );
         eprint!("{}", usage);
         return Err(2);
     }
@@ -510,7 +668,11 @@ fn do_read(args: &ReadArgs) -> core::Reading {
         let mut r = core::read_host_resources(
             &args.common.consumer,
             args.common.state_dir.as_deref(),
-            if args.common.disk.is_empty() { None } else { Some(args.common.disk.clone()) },
+            if args.common.disk.is_empty() {
+                None
+            } else {
+                Some(args.common.disk.clone())
+            },
             Some(s),
         );
         // cpuSource already set by read_host_resources for sample path
@@ -520,14 +682,22 @@ fn do_read(args: &ReadArgs) -> core::Reading {
     let r = core::read_host_resources(
         &args.common.consumer,
         args.common.state_dir.as_deref(),
-        if args.common.disk.is_empty() { None } else { Some(args.common.disk.clone()) },
+        if args.common.disk.is_empty() {
+            None
+        } else {
+            Some(args.common.disk.clone())
+        },
         None,
     );
     if r.cpu_percent.is_none() && !args.sampling.no_sample {
         let mut warm = core::read_host_resources(
             &args.common.consumer,
             args.common.state_dir.as_deref(),
-            if args.common.disk.is_empty() { None } else { Some(args.common.disk.clone()) },
+            if args.common.disk.is_empty() {
+                None
+            } else {
+                Some(args.common.disk.clone())
+            },
             Some(0.3),
         );
         // match Python: warm["cpuSource"] = sample if present else None (already set)
@@ -554,7 +724,12 @@ fn cmd_default(args: &[String]) -> i32 {
         return 0;
     }
     // parse
-    let mut common = Common { consumer: "default".to_string(), state_dir: None, disk: vec![], config: None };
+    let mut common = Common {
+        consumer: "default".to_string(),
+        state_dir: None,
+        disk: vec![],
+        config: None,
+    };
     let mut sampling = Sampling::default();
     let mut overrides: Overrides = HashMap::new();
     let mut json = false;
@@ -576,7 +751,10 @@ fn cmd_default(args: &[String]) -> i32 {
         } else if a == "--consumer" {
             i += 1;
             if i >= args.len() {
-                eprintln!("{}: error: argument --consumer: expected one argument", prog);
+                eprintln!(
+                    "{}: error: argument --consumer: expected one argument",
+                    prog
+                );
                 eprint!("{}", usage);
                 return 2;
             }
@@ -586,7 +764,10 @@ fn cmd_default(args: &[String]) -> i32 {
         } else if a == "--state-dir" {
             i += 1;
             if i >= args.len() {
-                eprintln!("{}: error: argument --state-dir: expected one argument", prog);
+                eprintln!(
+                    "{}: error: argument --state-dir: expected one argument",
+                    prog
+                );
                 eprint!("{}", usage);
                 return 2;
             }
@@ -623,7 +804,10 @@ fn cmd_default(args: &[String]) -> i32 {
             match args[i].parse::<f64>() {
                 Ok(v) => sampling.sample = Some(v),
                 Err(_) => {
-                    eprintln!("{}: error: argument --sample: invalid float value: '{}'", prog, args[i]);
+                    eprintln!(
+                        "{}: error: argument --sample: invalid float value: '{}'",
+                        prog, args[i]
+                    );
                     eprint!("{}", usage);
                     return 2;
                 }
@@ -633,7 +817,10 @@ fn cmd_default(args: &[String]) -> i32 {
             match v.parse::<f64>() {
                 Ok(f) => sampling.sample = Some(f),
                 Err(_) => {
-                    eprintln!("{}: error: argument --sample: invalid float value: '{}'", prog, v);
+                    eprintln!(
+                        "{}: error: argument --sample: invalid float value: '{}'",
+                        prog, v
+                    );
                     eprint!("{}", usage);
                     return 2;
                 }
@@ -642,79 +829,393 @@ fn cmd_default(args: &[String]) -> i32 {
             sampling.no_sample = true;
         } else if a == "--cpu-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --cpu-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("cpu_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --cpu-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --cpu-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("cpu_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--cpu-busy=") {
             let v = &a["--cpu-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("cpu_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --cpu-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("cpu_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--cpu-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --cpu-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("cpu_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --cpu-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --cpu-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("cpu_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--cpu-overloaded=") {
             let v = &a["--cpu-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("cpu_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --cpu-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("cpu_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--memory-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --memory-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("memory_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --memory-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --memory-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("memory_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--memory-busy=") {
             let v = &a["--memory-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("memory_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --memory-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("memory_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--memory-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --memory-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("memory_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --memory-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --memory-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("memory_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--memory-overloaded=") {
             let v = &a["--memory-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("memory_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --memory-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("memory_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--load-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --load-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("load_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --load-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --load-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("load_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--load-busy=") {
             let v = &a["--load-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("load_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --load-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("load_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--load-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --load-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("load_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --load-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --load-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("load_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--load-overloaded=") {
             let v = &a["--load-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("load_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --load-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("load_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--disk-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --disk-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("disk_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --disk-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --disk-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("disk_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--disk-busy=") {
             let v = &a["--disk-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("disk_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --disk-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("disk_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--disk-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --disk-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("disk_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --disk-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --disk-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("disk_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--disk-overloaded=") {
             let v = &a["--disk-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("disk_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --disk-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("disk_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--swap-busy-gb" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --swap-busy-gb: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("swap_busy_gb".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --swap-busy-gb: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --swap-busy-gb: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("swap_busy_gb".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-busy-gb: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--swap-busy-gb=") {
             let v = &a["--swap-busy-gb=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("swap_busy_gb".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --swap-busy-gb: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("swap_busy_gb".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-busy-gb: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--swap-overloaded-gb" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --swap-overloaded-gb: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("swap_overloaded_gb".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --swap-overloaded-gb: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --swap-overloaded-gb: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("swap_overloaded_gb".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-overloaded-gb: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--swap-overloaded-gb=") {
             let v = &a["--swap-overloaded-gb=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("swap_overloaded_gb".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --swap-overloaded-gb: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("swap_overloaded_gb".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-overloaded-gb: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--json" {
             json = true;
         } else if a == "--format" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --format: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --format: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
             template = Some(args[i].clone());
         } else if a.starts_with("--format=") {
             template = Some(a["--format=".len()..].to_string());
@@ -725,15 +1226,43 @@ fn cmd_default(args: &[String]) -> i32 {
             all = true;
         } else if a == "--watch" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --watch: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => watch = Some(v), Err(_) => { eprintln!("{}: error: argument --watch: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --watch: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => watch = Some(v),
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --watch: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--watch=") {
             let v = &a["--watch=".len()..];
-            match v.parse::<f64>() { Ok(f) => watch = Some(f), Err(_) => { eprintln!("{}: error: argument --watch: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => watch = Some(f),
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --watch: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--" {
             // end of flags; rest must be empty for default mode
             if i + 1 < args.len() {
-                eprintln!("{}: error: unrecognized arguments: {}", prog, args[i+1..].join(" "));
+                eprintln!(
+                    "{}: error: unrecognized arguments: {}",
+                    prog,
+                    args[i + 1..].join(" ")
+                );
                 eprint!("{}", usage);
                 return 2;
             }
@@ -751,7 +1280,10 @@ fn cmd_default(args: &[String]) -> i32 {
     }
 
     if sampling.sample.is_some() && sampling.no_sample {
-        eprintln!("{}: error: argument --no-sample: not allowed with argument --sample", prog);
+        eprintln!(
+            "{}: error: argument --no-sample: not allowed with argument --sample",
+            prog
+        );
         eprint!("{}", usage);
         return 2;
     }
@@ -770,14 +1302,23 @@ fn cmd_default(args: &[String]) -> i32 {
     if let Some(w) = watch {
         let interval = w.max(0.2);
         loop {
-            let ra = ReadArgs { common: &common, sampling: &sampling };
+            let ra = ReadArgs {
+                common: &common,
+                sampling: &sampling,
+            };
             let readings = do_read(&ra);
             let v = verdict::verdict_reading(&readings, &rules);
             if let Some(t) = template.clone() {
                 let vals = formatting::template_values(&readings, Some(&v.level));
                 match formatting::render(&t, &vals) {
-                    Ok(line) => { println!("{}", line); let _ = std::io::stdout().flush(); }
-                    Err(e) => { eprintln!("host-pressure: {}", e); return EX_USAGE; }
+                    Ok(line) => {
+                        println!("{}", line);
+                        let _ = std::io::stdout().flush();
+                    }
+                    Err(e) => {
+                        eprintln!("host-pressure: {}", e);
+                        return EX_USAGE;
+                    }
                 }
             } else if json {
                 let payload = reading_json(&readings, &v);
@@ -791,7 +1332,10 @@ fn cmd_default(args: &[String]) -> i32 {
         }
     }
 
-    let ra = ReadArgs { common: &common, sampling: &sampling };
+    let ra = ReadArgs {
+        common: &common,
+        sampling: &sampling,
+    };
     let readings = do_read(&ra);
     let v = verdict::verdict_reading(&readings, &rules);
     if let Some(t) = template {
@@ -833,7 +1377,11 @@ fn cmd_check(args: &[String]) -> i32 {
     // The shared parser consumed --json and every common, sampling and
     // threshold flag, so only an unknown token can remain.
     if idx < args.len() {
-        eprintln!("{}: error: unrecognized arguments: {}", prog, args[idx..].join(" "));
+        eprintln!(
+            "{}: error: unrecognized arguments: {}",
+            prog,
+            args[idx..].join(" ")
+        );
         eprint!("{}", usage);
         return 2;
     }
@@ -847,7 +1395,10 @@ fn cmd_check(args: &[String]) -> i32 {
     if sample_rejected(&sampling) {
         return EX_USAGE;
     }
-    let ra = ReadArgs { common: &common, sampling: &sampling };
+    let ra = ReadArgs {
+        common: &common,
+        sampling: &sampling,
+    };
     let readings = do_read(&ra);
     let v = verdict::verdict_reading(&readings, &rules);
     if json {
@@ -866,7 +1417,12 @@ fn cmd_check(args: &[String]) -> i32 {
 fn cmd_wait(args: &[String]) -> i32 {
     let prog = "host-pressure wait";
     let usage = print_usage_wait();
-    let mut common = Common { consumer: "default".to_string(), state_dir: None, disk: vec![], config: None };
+    let mut common = Common {
+        consumer: "default".to_string(),
+        state_dir: None,
+        disk: vec![],
+        config: None,
+    };
     let mut overrides: Overrides = HashMap::new();
     let mut until = "ok".to_string();
     let mut timeout = 120.0f64;
@@ -881,101 +1437,437 @@ fn cmd_wait(args: &[String]) -> i32 {
             return 0;
         } else if a == "--consumer" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --consumer: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --consumer: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
             common.consumer = args[i].clone();
         } else if a.starts_with("--consumer=") {
             common.consumer = a["--consumer=".len()..].to_string();
         } else if a == "--state-dir" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --state-dir: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --state-dir: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
             common.state_dir = Some(args[i].clone());
         } else if a.starts_with("--state-dir=") {
             common.state_dir = Some(a["--state-dir=".len()..].to_string());
         } else if a == "--disk" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --disk: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --disk: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
             common.disk.push(args[i].clone());
         } else if a.starts_with("--disk=") {
             common.disk.push(a["--disk=".len()..].to_string());
         } else if a == "--config" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --config: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --config: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
             common.config = Some(args[i].clone());
         } else if a.starts_with("--config=") {
             common.config = Some(a["--config=".len()..].to_string());
         } else if a == "--cpu-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --cpu-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("cpu_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --cpu-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --cpu-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("cpu_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--cpu-busy=") {
             let v = &a["--cpu-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("cpu_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --cpu-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("cpu_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--cpu-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --cpu-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("cpu_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --cpu-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --cpu-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("cpu_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--cpu-overloaded=") {
             let v = &a["--cpu-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("cpu_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --cpu-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("cpu_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --cpu-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--memory-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --memory-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("memory_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --memory-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --memory-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("memory_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--memory-busy=") {
             let v = &a["--memory-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("memory_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --memory-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("memory_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--memory-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --memory-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("memory_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --memory-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --memory-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("memory_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--memory-overloaded=") {
             let v = &a["--memory-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("memory_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --memory-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("memory_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --memory-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--load-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --load-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("load_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --load-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --load-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("load_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--load-busy=") {
             let v = &a["--load-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("load_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --load-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("load_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--load-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --load-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("load_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --load-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --load-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("load_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--load-overloaded=") {
             let v = &a["--load-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("load_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --load-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("load_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --load-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--disk-busy" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --disk-busy: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("disk_busy".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --disk-busy: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --disk-busy: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("disk_busy".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-busy: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--disk-busy=") {
             let v = &a["--disk-busy=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("disk_busy".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --disk-busy: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("disk_busy".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-busy: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--disk-overloaded" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --disk-overloaded: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("disk_overloaded".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --disk-overloaded: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --disk-overloaded: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("disk_overloaded".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-overloaded: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--disk-overloaded=") {
             let v = &a["--disk-overloaded=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("disk_overloaded".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --disk-overloaded: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("disk_overloaded".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --disk-overloaded: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--swap-busy-gb" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --swap-busy-gb: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("swap_busy_gb".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --swap-busy-gb: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --swap-busy-gb: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("swap_busy_gb".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-busy-gb: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--swap-busy-gb=") {
             let v = &a["--swap-busy-gb=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("swap_busy_gb".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --swap-busy-gb: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("swap_busy_gb".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-busy-gb: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--swap-overloaded-gb" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --swap-overloaded-gb: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => { overrides.insert("swap_overloaded_gb".to_string(), Some(v)); } Err(_) => { eprintln!("{}: error: argument --swap-overloaded-gb: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --swap-overloaded-gb: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => {
+                    overrides.insert("swap_overloaded_gb".to_string(), Some(v));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-overloaded-gb: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--swap-overloaded-gb=") {
             let v = &a["--swap-overloaded-gb=".len()..];
-            match v.parse::<f64>() { Ok(f) => { overrides.insert("swap_overloaded_gb".to_string(), Some(f)); } Err(_) => { eprintln!("{}: error: argument --swap-overloaded-gb: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => {
+                    overrides.insert("swap_overloaded_gb".to_string(), Some(f));
+                }
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --swap-overloaded-gb: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--until" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --until: expected one argument", prog); eprint!("{}", usage); return 2; }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --until: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
             until = args[i].clone();
             if until != "ok" && until != "busy" && until != "overloaded" {
                 eprintln!("{}: error: argument --until: invalid choice: '{}' (choose from 'ok', 'busy', 'overloaded')", prog, until);
@@ -991,25 +1883,100 @@ fn cmd_wait(args: &[String]) -> i32 {
             }
         } else if a == "--timeout" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --timeout: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => timeout = v, Err(_) => { eprintln!("{}: error: argument --timeout: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --timeout: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => timeout = v,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --timeout: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--timeout=") {
             let v = &a["--timeout=".len()..];
-            match v.parse::<f64>() { Ok(f) => timeout = f, Err(_) => { eprintln!("{}: error: argument --timeout: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => timeout = f,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --timeout: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--interval" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --interval: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => interval = v, Err(_) => { eprintln!("{}: error: argument --interval: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!(
+                    "{}: error: argument --interval: expected one argument",
+                    prog
+                );
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => interval = v,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --interval: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--interval=") {
             let v = &a["--interval=".len()..];
-            match v.parse::<f64>() { Ok(f) => interval = f, Err(_) => { eprintln!("{}: error: argument --interval: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => interval = f,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --interval: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--sample" {
             i += 1;
-            if i >= args.len() { eprintln!("{}: error: argument --sample: expected one argument", prog); eprint!("{}", usage); return 2; }
-            match args[i].parse::<f64>() { Ok(v) => sample = v, Err(_) => { eprintln!("{}: error: argument --sample: invalid float value: '{}'", prog, args[i]); eprint!("{}", usage); return 2; } }
+            if i >= args.len() {
+                eprintln!("{}: error: argument --sample: expected one argument", prog);
+                eprint!("{}", usage);
+                return 2;
+            }
+            match args[i].parse::<f64>() {
+                Ok(v) => sample = v,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --sample: invalid float value: '{}'",
+                        prog, args[i]
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a.starts_with("--sample=") {
             let v = &a["--sample=".len()..];
-            match v.parse::<f64>() { Ok(f) => sample = f, Err(_) => { eprintln!("{}: error: argument --sample: invalid float value: '{}'", prog, v); eprint!("{}", usage); return 2; } }
+            match v.parse::<f64>() {
+                Ok(f) => sample = f,
+                Err(_) => {
+                    eprintln!(
+                        "{}: error: argument --sample: invalid float value: '{}'",
+                        prog, v
+                    );
+                    eprint!("{}", usage);
+                    return 2;
+                }
+            }
         } else if a == "--json" {
             json = true;
         } else if a.starts_with('-') {
@@ -1046,10 +2013,16 @@ fn cmd_wait(args: &[String]) -> i32 {
             return EX_USAGE;
         }
     };
-    let sampling = Sampling { sample: Some(sample), no_sample: false };
+    let sampling = Sampling {
+        sample: Some(sample),
+        no_sample: false,
+    };
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs_f64(timeout);
     loop {
-        let ra = ReadArgs { common: &common, sampling: &sampling };
+        let ra = ReadArgs {
+            common: &common,
+            sampling: &sampling,
+        };
         let readings = do_read(&ra);
         let v = verdict::verdict_reading(&readings, &rules);
         let got = verdict::at_least(&v.level).unwrap_or(99);
@@ -1061,11 +2034,17 @@ fn cmd_wait(args: &[String]) -> i32 {
             }
             return 0;
         }
-        let remaining = deadline.saturating_duration_since(std::time::Instant::now()).as_secs_f64();
+        let remaining = deadline
+            .saturating_duration_since(std::time::Instant::now())
+            .as_secs_f64();
         // Python checks remaining <= 0 after verdict; mimic with instant comparison.
         if std::time::Instant::now() >= deadline {
             let line = formatting::check_line(&v.level, &v.reasons);
-            eprintln!("host-pressure wait: timed out after {}s at {}", format_timeout(timeout), line);
+            eprintln!(
+                "host-pressure wait: timed out after {}s at {}",
+                format_timeout(timeout),
+                line
+            );
             return EX_TIMEOUT;
         }
         let sleep_for = remaining.min(interval);
@@ -1088,6 +2067,16 @@ fn format_timeout(t: f64) -> String {
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(cause)]
+    if argv.first().is_some_and(|arg| arg == "cause") {
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        std::process::exit(cause::entry(&argv[1..]));
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        {
+            eprintln!("host-pressure cause: unsupported on this platform");
+            std::process::exit(EX_USAGE);
+        }
+    }
     let code = if !argv.is_empty() && argv[0] == "check" {
         cmd_check(&argv[1..].to_vec())
     } else if !argv.is_empty() && argv[0] == "wait" {

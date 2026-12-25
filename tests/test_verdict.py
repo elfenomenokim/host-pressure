@@ -1,6 +1,7 @@
 """Regression tests for threshold-driven verdicts (stdlib unittest only)."""
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,20 @@ def linux_psi_readings():
         "pressureSource": "psi-avg60",
         "psi": {"memory": {"some_avg60": 20.0, "full_avg60": 6.0}},
     }
+
+
+class PublicExport(unittest.TestCase):
+    def test_every_rust_module_built_in_public_is_listed(self):
+        root = Path(__file__).resolve().parents[1]
+        manifest = root / "public.json"
+        if not manifest.exists():
+            self.skipTest("only the source tree has public.json")
+        files = set(json.loads(manifest.read_text())["files"])
+        lines = (root / "rust/src/main.rs").read_text().splitlines()
+        for before, line in zip(lines, lines[1:]):
+            module = re.fullmatch(r"mod (\w+);", line)
+            if module and "cfg(" not in before:
+                self.assertIn(f"rust/src/{module[1]}.rs", files)
 
 
 class LinuxPsiThresholds(unittest.TestCase):

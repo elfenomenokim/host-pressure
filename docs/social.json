@@ -1,6 +1,6 @@
 {
   "name": "host-pressure",
-  "sentence": "A command-line resource check that tells you whether your machine has room for another job.",
+  "sentence": "Is there room for one more job? ok, busy or overloaded.",
   "tag": "PYTHON · RUST",
   "terminal": [
     "$ host-pressure",

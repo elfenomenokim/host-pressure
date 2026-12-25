@@ -92,7 +92,9 @@ fn parse_flat_object(text: &str) -> Result<HashMap<String, Option<f64>>, String>
     let mut i = 0usize;
     let n = bytes.len();
     let skip_ws = |i: &mut usize| {
-        while *i < n && (bytes[*i] == b' ' || bytes[*i] == b'\t' || bytes[*i] == b'\n' || bytes[*i] == b'\r') {
+        while *i < n
+            && (bytes[*i] == b' ' || bytes[*i] == b'\t' || bytes[*i] == b'\n' || bytes[*i] == b'\r')
+        {
             *i += 1;
         }
     };
@@ -157,7 +159,14 @@ fn parse_flat_object(text: &str) -> Result<HashMap<String, Option<f64>>, String>
             if i < n && (bytes[i] == b'-' || bytes[i] == b'+') {
                 i += 1;
             }
-            while i < n && (bytes[i].is_ascii_digit() || bytes[i] == b'.' || bytes[i] == b'e' || bytes[i] == b'E' || bytes[i] == b'+' || bytes[i] == b'-') {
+            while i < n
+                && (bytes[i].is_ascii_digit()
+                    || bytes[i] == b'.'
+                    || bytes[i] == b'e'
+                    || bytes[i] == b'E'
+                    || bytes[i] == b'+'
+                    || bytes[i] == b'-')
+            {
                 i += 1;
             }
             let num_s = &t[start..i];
@@ -202,7 +211,8 @@ pub fn read_config(path: Option<&str>) -> Result<HashMap<String, Option<f64>>, S
     if text.trim().is_empty() {
         return Err(format!("{}: expected a JSON object", target.display()));
     }
-    let map = parse_flat_object(&text).map_err(|_| format!("{}: expected a JSON object", target.display()))?;
+    let map = parse_flat_object(&text)
+        .map_err(|_| format!("{}: expected a JSON object", target.display()))?;
     // Unknown keys check needs original structure; re-derive unknown from map keys.
     let unknown: Vec<String> = {
         let mut u: Vec<String> = map
@@ -285,22 +295,78 @@ pub fn load_thresholds(
     let mut t = Thresholds::default();
     for (k, v) in values {
         match k.as_str() {
-            "cpu_busy" => if let Some(x) = v { t.cpu_busy = x; },
-            "cpu_overloaded" => if let Some(x) = v { t.cpu_overloaded = x; },
-            "memory_busy" => if let Some(x) = v { t.memory_busy = x; },
-            "memory_overloaded" => if let Some(x) = v { t.memory_overloaded = x; },
-            "load_busy" => if let Some(x) = v { t.load_busy = x; },
-            "load_overloaded" => if let Some(x) = v { t.load_overloaded = x; },
-            "disk_busy" => if let Some(x) = v { t.disk_busy = x; },
-            "disk_overloaded" => if let Some(x) = v { t.disk_overloaded = x; },
+            "cpu_busy" => {
+                if let Some(x) = v {
+                    t.cpu_busy = x;
+                }
+            }
+            "cpu_overloaded" => {
+                if let Some(x) = v {
+                    t.cpu_overloaded = x;
+                }
+            }
+            "memory_busy" => {
+                if let Some(x) = v {
+                    t.memory_busy = x;
+                }
+            }
+            "memory_overloaded" => {
+                if let Some(x) = v {
+                    t.memory_overloaded = x;
+                }
+            }
+            "load_busy" => {
+                if let Some(x) = v {
+                    t.load_busy = x;
+                }
+            }
+            "load_overloaded" => {
+                if let Some(x) = v {
+                    t.load_overloaded = x;
+                }
+            }
+            "disk_busy" => {
+                if let Some(x) = v {
+                    t.disk_busy = x;
+                }
+            }
+            "disk_overloaded" => {
+                if let Some(x) = v {
+                    t.disk_overloaded = x;
+                }
+            }
             "swap_busy_gb" => t.swap_busy_gb = v,
             "swap_overloaded_gb" => t.swap_overloaded_gb = v,
-            "psi_cpu_busy" => if let Some(x) = v { t.psi_cpu_busy = x; },
-            "psi_cpu_overloaded" => if let Some(x) = v { t.psi_cpu_overloaded = x; },
-            "psi_memory_busy" => if let Some(x) = v { t.psi_memory_busy = x; },
-            "psi_memory_overloaded" => if let Some(x) = v { t.psi_memory_overloaded = x; },
-            "psi_io_busy" => if let Some(x) = v { t.psi_io_busy = x; },
-            "psi_io_overloaded" => if let Some(x) = v { t.psi_io_overloaded = x; },
+            "psi_cpu_busy" => {
+                if let Some(x) = v {
+                    t.psi_cpu_busy = x;
+                }
+            }
+            "psi_cpu_overloaded" => {
+                if let Some(x) = v {
+                    t.psi_cpu_overloaded = x;
+                }
+            }
+            "psi_memory_busy" => {
+                if let Some(x) = v {
+                    t.psi_memory_busy = x;
+                }
+            }
+            "psi_memory_overloaded" => {
+                if let Some(x) = v {
+                    t.psi_memory_overloaded = x;
+                }
+            }
+            "psi_io_busy" => {
+                if let Some(x) = v {
+                    t.psi_io_busy = x;
+                }
+            }
+            "psi_io_overloaded" => {
+                if let Some(x) = v {
+                    t.psi_io_overloaded = x;
+                }
+            }
             _ => {}
         }
     }
@@ -325,18 +391,17 @@ struct Found {
     reason: String,
 }
 
-fn above(
-    value: Option<f64>,
-    busy: f64,
-    overloaded: f64,
-    label: &str,
-    unit: &str,
-) -> Option<Found> {
+fn above(value: Option<f64>, busy: f64, overloaded: f64, label: &str, unit: &str) -> Option<Found> {
     let v = value?;
     if v >= overloaded {
         Some(Found {
             level: "overloaded".to_string(),
-            reason: format!("{} {} >= {}", label, py_num(v) + unit, py_num(overloaded) + unit),
+            reason: format!(
+                "{} {} >= {}",
+                label,
+                py_num(v) + unit,
+                py_num(overloaded) + unit
+            ),
         })
     } else if v >= busy {
         Some(Found {
@@ -377,7 +442,13 @@ pub fn at_least(level: &str) -> Result<i32, String> {
 pub fn verdict_reading(r: &crate::core::Reading, rules: &Thresholds) -> Verdict {
     let mut found: Vec<Found> = Vec::new();
 
-    if let Some(f) = above(r.cpu_percent, rules.cpu_busy, rules.cpu_overloaded, "cpu", "%") {
+    if let Some(f) = above(
+        r.cpu_percent,
+        rules.cpu_busy,
+        rules.cpu_overloaded,
+        "cpu",
+        "%",
+    ) {
         found.push(f);
     }
     if let Some(f) = above(
@@ -607,7 +678,10 @@ mod tests {
         let path = write_config("{\"memory_busy\": null}");
         let err = read_config(path.to_str()).unwrap_err();
         std::fs::remove_file(&path).ok();
-        assert!(err.contains("only swap_busy_gb and swap_overloaded_gb"), "{err}");
+        assert!(
+            err.contains("only swap_busy_gb and swap_overloaded_gb"),
+            "{err}"
+        );
     }
 
     #[test]
